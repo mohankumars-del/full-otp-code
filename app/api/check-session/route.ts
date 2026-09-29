@@ -1,79 +1,95 @@
-// Used to check whether the customer's login session is valid
+// Used to validate the current user authentication session
+// Language: TypeScript
 
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+
 import prisma from "@/app/lib/prisma";
 
-export async function GET() {
+export async function GET(
+  request: Request
+) {
   try {
-    const cookieStore = await cookies();
+    const cookieHeader =
+      request.headers.get("cookie") || "";
 
-    const sessionCookie = cookieStore.get("servicebook_session");
+    const sessionMatch =
+      cookieHeader.match(
+        /(?:^|;\s*)auth_session=([^;]+)/
+      );
 
-    if (!sessionCookie) {
+    const sessionId =
+      sessionMatch?.[1];
+
+    if (!sessionId) {
       return NextResponse.json(
         {
-          success: false,
-          message: "Not logged in",
+          authenticated: false,
+          message: "No active session",
         },
         { status: 401 }
       );
     }
 
-    const session = await prisma.session.findUnique({
-      where: {
-        id: sessionCookie.value,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            username: true,
-            email: true,
-            mobile: true,
-            role: true,
-          },
+    const session =
+      await prisma.session.findUnique({
+        where: {
+          id: sessionId,
         },
-      },
-    });
+        include: {
+          user: true,
+        },
+      });
 
     if (!session) {
       return NextResponse.json(
         {
-          success: false,
+          authenticated: false,
           message: "Invalid session",
         },
         { status: 401 }
       );
     }
 
-    if (session.expiresAt <= new Date()) {
-      const response = NextResponse.json(
+    if (
+      session.expiresAt.getTime() <=
+      Date.now()
+    ) {
+      await prisma.session.delete({
+        where: {
+          id: session.id,
+        },
+      });
+
+      return NextResponse.json(
         {
-          success: false,
+          authenticated: false,
           message: "Session expired",
         },
         { status: 401 }
       );
-
-      response.cookies.delete("servicebook_session");
-
-      return response;
     }
 
     return NextResponse.json({
-      success: true,
-      message: "Session is valid",
-      user: session.user,
+      authenticated: true,
+      user: {
+        id: session.user.id,
+        username: session.user.username,
+        email: session.user.email,
+        mobile: session.user.mobile,
+      },
       expiresAt: session.expiresAt,
     });
   } catch (error) {
-    console.error(error);
+    console.error(
+      "Check session error:",
+      error
+    );
 
     return NextResponse.json(
       {
-        success: false,
-        message: "Could not check session",
+        authenticated: false,
+        message:
+          "Failed to check session",
       },
       { status: 500 }
     );
