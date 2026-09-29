@@ -1,62 +1,85 @@
-type OTPData = {
+// Used to temporarily store OTPs and OTP verification status
+// Language: TypeScript
+
+type OTPRecord = {
   otp: string;
   expiresAt: number;
-  resendAvailableAt: number;
+  verified: boolean;
+  lastSentAt: number;
 };
 
-const otpStore = new Map<string, OTPData>();
+const otpStore = new Map<string, OTPRecord>();
 
-export function saveOTP(mobile: string, otp: string) {
-  const now = Date.now();
+const OTP_EXPIRY_TIME = 5 * 60 * 1000;
+const OTP_RESEND_DELAY = 60 * 1000;
 
-  const expiresAt = now + 5 * 60 * 1000;
-  const resendAvailableAt = now + 60 * 1000;
+export function canRequestOTP(identifier: string): boolean {
+  const record = otpStore.get(identifier);
 
-  otpStore.set(mobile, {
-    otp,
-    expiresAt,
-    resendAvailableAt,
-  });
-}
-
-export function canRequestOTP(mobile: string) {
-  const data = otpStore.get(mobile);
-
-  if (!data) {
+  if (!record) {
     return true;
   }
 
-  return Date.now() >= data.resendAvailableAt;
+  return Date.now() - record.lastSentAt >= OTP_RESEND_DELAY;
 }
 
-export function getOTP(mobile: string) {
-  const data = otpStore.get(mobile);
+export function saveOTP(
+  identifier: string,
+  otp: string
+): void {
+  otpStore.set(identifier, {
+    otp,
+    expiresAt: Date.now() + OTP_EXPIRY_TIME,
+    verified: false,
+    lastSentAt: Date.now(),
+  });
+}
 
-  if (!data) {
-    return null;
+export function verifyOTP(
+  identifier: string,
+  otp: string
+): boolean {
+  const record = otpStore.get(identifier);
+
+  if (!record) {
+    return false;
   }
 
-  if (Date.now() > data.expiresAt) {
-    otpStore.delete(mobile);
-    return null;
+  if (Date.now() > record.expiresAt) {
+    otpStore.delete(identifier);
+    return false;
   }
 
-  return data.otp;
+  if (record.otp !== otp) {
+    return false;
+  }
+
+  record.verified = true;
+
+  otpStore.set(identifier, record);
+
+  return true;
 }
 
-export function deleteOTP(mobile: string) {
-  otpStore.delete(mobile);
-}
-const verifiedIdentifiers = new Set<string>();
+export function isVerified(
+  identifier: string
+): boolean {
+  const record = otpStore.get(identifier);
 
-export function markVerified(identifier: string) {
-  verifiedIdentifiers.add(identifier);
+  if (!record) {
+    return false;
+  }
+
+  if (Date.now() > record.expiresAt) {
+    otpStore.delete(identifier);
+    return false;
+  }
+
+  return record.verified;
 }
 
-export function isVerified(identifier: string) {
-  return verifiedIdentifiers.has(identifier);
-}
-
-export function removeVerified(identifier: string) {
-  verifiedIdentifiers.delete(identifier);
+export function removeVerified(
+  identifier: string
+): void {
+  otpStore.delete(identifier);
 }
