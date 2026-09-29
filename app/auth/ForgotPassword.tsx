@@ -1,6 +1,6 @@
 "use client";
 
-// Used to provide reusable OTP-based forgot-password functionality
+// Used to provide reusable OTP-based password recovery
 // Language: TypeScript (TSX)
 
 import { useState } from "react";
@@ -12,58 +12,83 @@ type ForgotPasswordProps = {
 export default function ForgotPassword({
   onLogin,
 }: ForgotPasswordProps) {
-  const [identifier, setIdentifier] = useState("");
-  const [otp, setOtp] = useState("");
+  const [identifier, setIdentifier] =
+    useState("");
 
-  const [newPassword, setNewPassword] = useState("");
+  const [otp, setOtp] =
+    useState("");
+
+  const [newPassword, setNewPassword] =
+    useState("");
+
   const [confirmPassword, setConfirmPassword] =
     useState("");
 
-  const [otpSent, setOtpSent] = useState(false);
+  const [otpSent, setOtpSent] =
+    useState(false);
+
   const [otpVerified, setOtpVerified] =
     useState(false);
 
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] =
+    useState("");
 
-  const [loading, setLoading] = useState(false);
+  const [error, setError] =
+    useState("");
+
+  const [loading, setLoading] =
+    useState(false);
 
   async function sendOTP() {
     setMessage("");
     setError("");
 
     if (!identifier) {
-      setError("Please enter email or mobile number");
+      setError(
+        "Please enter email or mobile number"
+      );
       return;
     }
 
     try {
       setLoading(true);
 
-      const response = await fetch("/api/send-otp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          identifier,
-        }),
-      });
+      const response = await fetch(
+        "/api/send-otp",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+          body: JSON.stringify({
+            identifier,
+          }),
+        }
+      );
 
-      const data = await response.json();
+      const data =
+        await response.json();
 
       if (!response.ok) {
-        setError(data.message || "Failed to send OTP");
+        setError(
+          data.message ||
+            "Failed to send OTP"
+        );
         return;
       }
 
       setOtpSent(true);
+
       setMessage(
-        "OTP generated successfully. Check your OTP delivery system."
+        "OTP sent successfully. Check the server console during development."
       );
     } catch (error) {
       console.error(error);
-      setError("Something went wrong while sending OTP");
+
+      setError(
+        "Something went wrong while sending OTP"
+      );
     } finally {
       setLoading(false);
     }
@@ -74,36 +99,52 @@ export default function ForgotPassword({
     setError("");
 
     if (!otp) {
-      setError("Please enter OTP");
+      setError(
+        "Please enter OTP"
+      );
       return;
     }
 
     try {
       setLoading(true);
 
-      const response = await fetch("/api/verify-otp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          identifier,
-          otp,
-        }),
-      });
+      const response = await fetch(
+        "/api/verify-otp",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+          body: JSON.stringify({
+            identifier,
+            otp,
+          }),
+        }
+      );
 
-      const data = await response.json();
+      const data =
+        await response.json();
 
       if (!response.ok) {
-        setError(data.message || "Invalid OTP");
+        setError(
+          data.message ||
+            "Invalid OTP"
+        );
         return;
       }
 
       setOtpVerified(true);
-      setMessage("OTP verified successfully");
+
+      setMessage(
+        "OTP verified successfully"
+      );
     } catch (error) {
       console.error(error);
-      setError("Something went wrong while verifying OTP");
+
+      setError(
+        "Something went wrong while verifying OTP"
+      );
     } finally {
       setLoading(false);
     }
@@ -118,12 +159,19 @@ export default function ForgotPassword({
     setError("");
 
     if (!otpVerified) {
-      setError("Please verify OTP first");
+      setError(
+        "Please verify OTP first"
+      );
       return;
     }
 
-    if (!newPassword || !confirmPassword) {
-      setError("Please enter the new password");
+    if (
+      !newPassword ||
+      !confirmPassword
+    ) {
+      setError(
+        "Please enter the new password"
+      );
       return;
     }
 
@@ -134,8 +182,13 @@ export default function ForgotPassword({
       return;
     }
 
-    if (newPassword !== confirmPassword) {
-      setError("Passwords do not match");
+    if (
+      newPassword !==
+      confirmPassword
+    ) {
+      setError(
+        "Passwords do not match"
+      );
       return;
     }
 
@@ -147,7 +200,8 @@ export default function ForgotPassword({
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
+            "Content-Type":
+              "application/json",
           },
           body: JSON.stringify({
             identifier,
@@ -156,17 +210,19 @@ export default function ForgotPassword({
         }
       );
 
-      const data = await response.json();
+      const data =
+        await response.json();
 
       if (!response.ok) {
         setError(
-          data.message || "Failed to reset password"
+          data.message ||
+            "Failed to reset password"
         );
         return;
       }
 
       setMessage(
-        "Password changed successfully. You can now login."
+        "Password reset successfully. You can now login."
       );
 
       setIdentifier("");
@@ -177,8 +233,9 @@ export default function ForgotPassword({
       setOtpVerified(false);
     } catch (error) {
       console.error(error);
+
       setError(
-        "Something went wrong while changing the password"
+        "Something went wrong while resetting the password"
       );
     } finally {
       setLoading(false);
@@ -187,14 +244,20 @@ export default function ForgotPassword({
 
   return (
     <div className="auth-card">
-      <h1>Forgot Password</h1>
+      <h1>
+        Forgot Password
+      </h1>
 
       <p className="auth-subtitle">
         Reset your password using OTP
       </p>
 
-      <form onSubmit={resetPassword}>
-        <label>Email or Mobile</label>
+      <form
+        onSubmit={resetPassword}
+      >
+        <label>
+          Email or Mobile
+        </label>
 
         <div className="input-row">
           <input
@@ -202,7 +265,9 @@ export default function ForgotPassword({
             placeholder="Enter email or mobile"
             value={identifier}
             onChange={(event) => {
-              setIdentifier(event.target.value);
+              setIdentifier(
+                event.target.value
+              );
               setOtpSent(false);
               setOtpVerified(false);
             }}
@@ -211,7 +276,10 @@ export default function ForgotPassword({
           <button
             type="button"
             onClick={sendOTP}
-            disabled={loading || otpVerified}
+            disabled={
+              loading ||
+              otpVerified
+            }
           >
             {otpSent
               ? "Resend OTP"
@@ -219,46 +287,59 @@ export default function ForgotPassword({
           </button>
         </div>
 
-        {otpSent && !otpVerified && (
-          <>
-            <label>OTP</label>
+        {otpSent &&
+          !otpVerified && (
+            <>
+              <label>
+                OTP
+              </label>
 
-            <div className="input-row">
-              <input
-                type="text"
-                placeholder="Enter 6-digit OTP"
-                value={otp}
-                maxLength={6}
-                onChange={(event) =>
-                  setOtp(event.target.value)
-                }
-              />
+              <div className="input-row">
+                <input
+                  type="text"
+                  placeholder="Enter 6-digit OTP"
+                  value={otp}
+                  maxLength={6}
+                  onChange={(event) =>
+                    setOtp(
+                      event.target.value
+                    )
+                  }
+                />
 
-              <button
-                type="button"
-                onClick={verifyOTP}
-                disabled={loading}
-              >
-                Verify
-              </button>
-            </div>
-          </>
-        )}
+                <button
+                  type="button"
+                  onClick={
+                    verifyOTP
+                  }
+                  disabled={loading}
+                >
+                  Verify
+                </button>
+              </div>
+            </>
+          )}
 
         {otpVerified && (
           <>
-            <label>New Password</label>
+            <label>
+              New Password
+            </label>
 
             <input
               type="password"
               placeholder="Minimum 8 characters"
               value={newPassword}
               onChange={(event) =>
-                setNewPassword(event.target.value)
+                setNewPassword(
+                  event.target.value
+                )
               }
             />
 
-            <label>Confirm New Password</label>
+            <label>
+              Confirm New Password
+            </label>
 
             <input
               type="password"
@@ -276,8 +357,8 @@ export default function ForgotPassword({
               disabled={loading}
             >
               {loading
-                ? "Changing Password..."
-                : "Change Password"}
+                ? "Resetting Password..."
+                : "Reset Password"}
             </button>
           </>
         )}
