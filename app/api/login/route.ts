@@ -1,110 +1,121 @@
-// Used to log a ServiceBook user into their account and create a secure session
+// Used to authenticate users and create secure login sessions
 // Language: TypeScript
 
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+
 import prisma from "@/app/lib/prisma";
+
+const SESSION_DURATION = 7 * 24 * 60 * 60 * 1000;
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    const identifier = body.identifier;
-    const password = body.password;
+    const identifier = String(
+      body.identifier || ""
+    ).trim();
 
-    // Check required fields
+    const password = String(
+      body.password || ""
+    );
+
     if (!identifier || !password) {
       return NextResponse.json(
         {
-          success: false,
-          message: "Email/mobile and password are required",
+          message:
+            "Email/mobile and password are required",
         },
         { status: 400 }
       );
     }
 
-    // Check whether the identifier is an email or mobile number
-    const isEmail = identifier.includes("@");
-
-    // Find the user in the database
-    const user = isEmail
-      ? await prisma.user.findUnique({
-          where: {
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [
+          {
             email: identifier,
           },
-        })
-      : await prisma.user.findUnique({
-          where: {
+          {
             mobile: identifier,
           },
-        });
-
-    // User not found
-    if (!user) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid email/mobile or password",
-        },
-        { status: 401 }
-      );
-    }
-
-    // Compare entered password with the stored password hash
-    const passwordMatch = await bcrypt.compare(
-      password,
-      user.passwordHash
-    );
-
-    // Password is incorrect
-    if (!passwordMatch) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid email/mobile or password",
-        },
-        { status: 401 }
-      );
-    }
-
-    // Login successful - create a secure session
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 7);
-
-    const session = await prisma.session.create({
-      data: {
-        userId: user.id,
-        expiresAt: expiresAt,
+        ],
       },
     });
 
+    if (!user) {
+      return NextResponse.json(
+        {
+          message:
+            "Invalid email/mobile or password",
+        },
+        { status: 401 }
+      );
+    }
+
+    const passwordMatches =
+      await bcrypt.compare(
+        password,
+        user.passwordHash
+      );
+
+    if (!passwordMatches) {
+      return NextResponse.json(
+        {
+          message:
+            "Invalid email/mobile or password",
+        },
+        { status: 401 }
+      );
+    }
+
+    const expiresAt = new Date(
+      Date.now() + SESSION_DURATION
+    );
+
+    const session =
+      await prisma.session.create({
+        data: {
+          userId: user.id,
+          expiresAt,
+        },
+      });
+
     const response = NextResponse.json({
-      success: true,
       message: "Login successful",
       user: {
         id: user.id,
         username: user.username,
-        role: user.role,
+        email: user.email,
+        mobile: user.mobile,
       },
     });
 
-    // Store the session ID securely in an HTTP-only cookie
-    response.cookies.set("servicebook_session", session.id, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7,
-      path: "/",
-    });
+    response.cookies.set(
+      "auth_session",
+      session.id,
+      {
+        httpOnly: true,
+        secure:
+          process.env.NODE_ENV ===
+          "production",
+        sameSite: "lax",
+        path: "/",
+        expires: expiresAt,
+      }
+    );
 
     return response;
   } catch (error) {
-    console.error(error);
+    console.error(
+      "Login error:",
+      error
+    );
 
     return NextResponse.json(
       {
-        success: false,
-        message: "Something went wrong during login",
+        message:
+          "Failed to login",
       },
       { status: 500 }
     );
