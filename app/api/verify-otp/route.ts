@@ -1,53 +1,72 @@
+// Used to verify OTPs for email or mobile authentication
+// Language: TypeScript
+
 import { NextResponse } from "next/server";
 import {
-  getOTP,
-  deleteOTP,
-  markVerified,
+  verifyOTP,
 } from "@/app/lib/otpStore";
 
 export async function POST(request: Request) {
-  const body = await request.json();
+  try {
+    const body = await request.json();
 
-  const identifier = body.identifier;
-  const otp = body.otp;
+    const identifier = String(
+      body.identifier || ""
+    ).trim();
 
-  if (!identifier || !otp) {
+    const otp = String(
+      body.otp || ""
+    ).trim();
+
+    if (!identifier || !otp) {
+      return NextResponse.json(
+        {
+          message:
+            "Email/mobile and OTP are required",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!/^\d{6}$/.test(otp)) {
+      return NextResponse.json(
+        {
+          message:
+            "OTP must be a 6-digit number",
+        },
+        { status: 400 }
+      );
+    }
+
+    const verified = verifyOTP(
+      identifier,
+      otp
+    );
+
+    if (!verified) {
+      return NextResponse.json(
+        {
+          message:
+            "Invalid or expired OTP",
+        },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json({
+      message: "OTP verified successfully",
+    });
+  } catch (error) {
+    console.error(
+      "Verify OTP error:",
+      error
+    );
+
     return NextResponse.json(
       {
-        success: false,
-        message: "Email/mobile and OTP are required",
+        message: "Failed to verify OTP",
       },
-      { status: 400 }
+      { status: 500 }
     );
   }
-
-  const savedOTP = getOTP(identifier);
-
-  if (!savedOTP) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "OTP not found or expired",
-      },
-      { status: 400 }
-    );
-  }
-
-  if (otp !== savedOTP) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Invalid OTP",
-      },
-      { status: 401 }
-    );
-  }
-
-  deleteOTP(identifier);
-  markVerified(identifier);
-
-  return NextResponse.json({
-    success: true,
-    message: "Email/mobile verified successfully",
-  });
 }
