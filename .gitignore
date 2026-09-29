@@ -1,0 +1,10 @@
+# Used to prevent secrets, dependencies, and generated files from being uploaded
+# Language: Git Ignore
+
+node_modules/
+.next/
+.env
+.env.local
+.env.*.local
+
+app/generated/
