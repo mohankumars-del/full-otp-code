@@ -14,52 +14,79 @@ export default function Login({
   onSignup,
   onForgotPassword,
 }: LoginProps) {
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
+  const [identifier, setIdentifier] =
+    useState("");
 
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [password, setPassword] =
+    useState("");
 
-  const [loading, setLoading] = useState(false);
+  const [message, setMessage] =
+    useState("");
 
-  async function handleLogin(event: React.FormEvent) {
+  const [error, setError] =
+    useState("");
+
+  const [loading, setLoading] =
+    useState(false);
+
+  async function handleLogin(
+    event: React.FormEvent
+  ) {
     event.preventDefault();
 
     setMessage("");
     setError("");
 
     if (!identifier || !password) {
-      setError("Please enter email/mobile and password");
+      setError(
+        "Please enter email/mobile and password"
+      );
       return;
     }
 
     try {
       setLoading(true);
 
-      const response = await fetch("/api/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          identifier,
-          password,
-        }),
-      });
+      const response = await fetch(
+        "/api/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+          body: JSON.stringify({
+            identifier,
+            password,
+          }),
+        }
+      );
 
-      const data = await response.json();
+      const data =
+        await response.json();
 
       if (!response.ok) {
-        setError(data.message || "Login failed");
+        setError(
+          data.message ||
+            "Login failed"
+        );
         return;
       }
 
-      setMessage("Login successful");
+      setMessage(
+        "Login successful"
+      );
 
-      console.log("Logged-in user:", data.user);
+      console.log(
+        "Logged-in user:",
+        data.user
+      );
     } catch (error) {
       console.error(error);
-      setError("Something went wrong during login");
+
+      setError(
+        "Something went wrong during login"
+      );
     } finally {
       setLoading(false);
     }
@@ -70,34 +97,50 @@ export default function Login({
       <h1>Login</h1>
 
       <p className="auth-subtitle">
-        Login using your email or mobile number
+        Login using your email or mobile
+        number
       </p>
 
-      <form onSubmit={handleLogin}>
-        <label>Email or Mobile</label>
+      <form
+        onSubmit={handleLogin}
+      >
+        <label>
+          Email or Mobile
+        </label>
 
         <input
           type="text"
           placeholder="Enter email or mobile"
           value={identifier}
           onChange={(event) =>
-            setIdentifier(event.target.value)
+            setIdentifier(
+              event.target.value
+            )
           }
         />
 
-        <label>Password</label>
+        <label>
+          Password
+        </label>
 
         <input
           type="password"
           placeholder="Enter password"
           value={password}
           onChange={(event) =>
-            setPassword(event.target.value)
+            setPassword(
+              event.target.value
+            )
           }
         />
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Logging in..." : "Login"}
+        <button
+          type="submit"
+          disabled={loading}
+        >
+          {loading
+            ? "Logging in..."
+            : "Login"}
         </button>
       </form>
 
@@ -116,13 +159,17 @@ export default function Login({
       <button
         type="button"
         className="link-button"
-        onClick={onForgotPassword}
+        onClick={
+          onForgotPassword
+        }
       >
         Forgot Password?
       </button>
 
       <div className="separator">
-        <span>Don't have an account?</span>
+        <span>
+          Don't have an account?
+        </span>
       </div>
 
       <button
